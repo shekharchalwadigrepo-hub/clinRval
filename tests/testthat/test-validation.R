@@ -44,3 +44,19 @@ test_that("log_validation creates log entry", {
   expect_equal(entry$Status, "PASS")
   unlink(tmp)
 })
+
+test_that("summarize_validation_status works", {
+  approved <- c(stats = as.character(packageVersion("stats")))
+  ver <- verify_versions(approved)
+  ref <- run_reference_tests()
+  status <- summarize_validation_status(verification = ver, reference_tests = ref)
+  expect_true(status$overall %in% c("PASS", "FAIL"))
+  expect_true(!is.null(status$timestamp))
+})
+
+test_that("tag_risk rejects function names and calls", {
+  expect_error(tag_risk("mean"), "function names")
+  expect_error(tag_risk("sd"), "function names")
+  expect_error(tag_risk("mean()"), "function calls")
+  expect_error(tag_risk(c("stats", "mean")), "function names")
+})

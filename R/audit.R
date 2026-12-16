@@ -15,8 +15,13 @@
 #' @examples
 #' # Write to a temporary file (never the user's home or working directory)
 #' tmp_log <- tempfile(fileext = ".csv")
-#' log_validation("Environment capture", "PASS", "R 4.4.1 confirmed",
+#' log_validation("Environment capture", "PASS",
+#'                details = "R version and package inventory recorded",
 #'                logfile = tmp_log)
+#' log_validation("Version verification", "PASS",
+#'                details = "All packages matched approved list",
+#'                logfile = tmp_log)
+#' read.csv(tmp_log)
 #' unlink(tmp_log)
 log_validation <- function(action, status, details = "", user = NULL,
                            logfile) {

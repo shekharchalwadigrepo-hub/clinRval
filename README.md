@@ -6,90 +6,78 @@ Risk-based validation of R environments and code used in clinical trials.
 **GitHub:** [shekharchalwadigrepo-hub/clinRval](https://github.com/shekharchalwadigrepo-hub/clinRval)  
 **Email:** skrchalwadicg@gmail.com
 
+## Purpose
+
+clinRval helps clinical trial teams generate structured evidence for the validation of R environments used in clinical studies. The evidence (environment records, version checks, accuracy tests, and timestamped logs) can be included in validation documentation. The package is aligned with the principles of FDA 21 CFR Part 11 and ICH E6 (R2) risk-based quality management. It does not by itself make electronic records compliant with Part 11.
+
 ## Installation
 
 ```r
-# From GitHub (once pushed):
-# remotes::install_github("shekharchalwadigrepo-hub/clinRval")
-
-# Or from source:
+# From source after building:
 # R CMD build clinRval
-# R CMD INSTALL clinRval_0.1.2.tar.gz
+# R CMD INSTALL clinRval_0.1.3.tar.gz
 ```
 
-## Quick Examples
+## Quick Start
 
-### 1. Capture and verify your environment
 ```r
 library(clinRval)
 
-# Capture current R + selected packages
-env <- capture_environment(packages = c("stats", "survival", "dplyr"))
+# 1. Capture the environment
+env <- capture_environment(packages = c("stats", "utils"))
 
-# Check against approved versions
-approved <- c(
-  stats = as.character(packageVersion("stats")),
-  survival = "3.5-7"
-)
+# 2. Verify versions
+approved <- c(stats = as.character(packageVersion("stats")))
 ver <- verify_versions(approved)
-print(ver)
-```
 
-### 2. Check accuracy and reproducibility
-```r
-# Simple accuracy check
-check_accuracy(mean, list(c(1, 2, 3, 4, 5)), expected = 3)
-
-# Reproducibility check
-check_reproducibility(quote(mean(1:10)))
-```
-
-### 3. Resolve dependencies and detect conflicts
-```r
-deps <- resolve_dependencies(c("survival", "rmarkdown"))
-print(head(deps))
-
-conflicts <- detect_version_conflicts(c("survival", "dplyr"))
-if (nrow(conflicts) == 0) message("No conflicts found")
-```
-
-### 4. Run reference tests and generate reports
-```r
-# Built-in statistical reference tests
+# 3. Run reference tests
 ref <- run_reference_tests()
-print(ref)
 
-# Text summary
-summary_text <- generate_summary(env, verification = ver)
-cat(summary_text)
+# 4. Tag risk (package names only)
+risk <- tag_risk(c("survival", "dplyr", "stats"))
 
-# HTML report
-generate_html_report(
-  env = env,
-  verification = ver,
-  reference_tests = ref,
-  file = "validation_report.html"
-)
+# 5. Summarize status
+status <- summarize_validation_status(verification = ver, reference_tests = ref, risk = risk)
+print(status)
+
+# 6. Log and export (always use tempdir for examples)
+tmp <- tempdir()
+log_validation("Environment check", "PASS", logfile = file.path(tmp, "log.csv"))
 ```
 
-### 5. Audit log and CSV export
+## Key Functions
+
+- `capture_environment()` – IQ-style environment record
+- `verify_versions()` – Compare against approved package versions
+- `check_accuracy()` / `run_reference_tests()` / `run_clinical_tests()` – Accuracy checks
+- `tag_risk()` – High/Medium/Low risk classification (packages only)
+- `summarize_validation_status()` – Overall status summary
+- `log_validation()` / `export_results()` / `generate_html_report()` – Audit trail and reporting
+
+## Regulatory Context
+
+The package helps generate supporting evidence for:
+- **FDA 21 CFR Part 11** – Electronic records and audit trails
+- **ICH E6 (R2)** – Risk-based approach to computerized systems
+
+It does not replace a full quality management system.
+
+
+## Templates
+
+Validation protocol template and checklist are included:
+
 ```r
-# Log the validation activity
-log_validation(
-  action = "Full environment verification",
-  status = "PASS",
-  details = "All critical packages matched"
-)
-
-# Export results for the TMF
-export_results(
-  inventory = env$packages,
-  verification = ver,
-  reference_tests = ref,
-  prefix = "study_validation_"
-)
+# Locate the templates
+system.file("templates", "R_Validation_Protocol_Template.docx", package = "clinRval")
+system.file("templates", "R_Validation_Checklist.docx", package = "clinRval")
 ```
 
-## Purpose
 
-This package helps sponsors and CROs generate objective evidence that their R setup is suitable for producing outputs submitted to regulatory authorities (e.g., FDA). It does not replace a full Computer System Validation process but supplies practical helper functions and documentation templates.
+## SDTM Example
+
+An example that creates a simple SDTM-like DM dataset and then validates the environment:
+
+```r
+source(system.file("examples", "sdtm_validation_example.R", package = "clinRval"))
+```

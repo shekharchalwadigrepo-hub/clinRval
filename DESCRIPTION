@@ -1,14 +1,16 @@
 Package: clinRval
 Title: Risk-Based Validation of R in Clinical Trials
-Version: 0.1.2
+Version: 0.1.3
 Authors@R: person("Shekhar Chalwadi", role = c("aut", "cre"), email = "skrchalwadicg@gmail.com")
-Description: Supports risk-based validation of R environments, packages, and
-    analysis programs used in clinical trials. Helps generate evidence
-    suitable for regulatory submissions in the context of United States
-    Food and Drug Administration (FDA) Title 21 of the Code of Federal
-    Regulations (CFR) Part 11 and International Council for Harmonisation
-    (ICH) Guideline E6 on Good Clinical Practice. Includes environment
-    capture, basic accuracy checks, and report helpers.
+Description: Provides functions to support risk-based validation of R
+    environments and packages used in clinical trials. Helps generate
+    structured evidence (environment records, version checks, accuracy
+    tests, and timestamped logs) that can be included in validation
+    documentation. Aligned with principles of United States Food and Drug
+    Administration (FDA) Title 21 of the Code of Federal Regulations (CFR)
+    Part 11 and International Council for Harmonisation (ICH) Guideline E6
+    on Good Clinical Practice. Does not by itself make records compliant
+    with Part 11.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -25,3 +27,4 @@ Suggests:
 VignetteBuilder: knitr
 URL: https://github.com/shekharchalwadigrepo-hub/clinRval
 BugReports: https://github.com/shekharchalwadigrepo-hub/clinRval/issues
+Config/testthat/edition: 3

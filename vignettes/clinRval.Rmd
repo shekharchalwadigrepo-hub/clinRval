@@ -22,6 +22,13 @@ library(clinRval)
 
 `clinRval` provides lightweight tools to support risk-based validation of R environments and code used in clinical trials. It helps generate documentation suitable for Installation Qualification (IQ) and Operational Qualification (OQ) activities.
 
+The functions are designed to produce evidence that supports regulatory expectations, including:
+
+- **FDA 21 CFR Part 11**: Control of electronic records and audit trails (who did what, when).
+- **ICH E6 (R2)**: Risk-based quality management of computerized systems used in clinical trials.
+
+Typical outputs (environment snapshots, version comparisons, accuracy checks, and timestamped logs) can be archived in the Trial Master File.
+
 ## Capture the Environment
 
 ```{r}
@@ -113,4 +120,48 @@ generate_html_report(
   risk = risk,
   file = file.path(tempdir(), "validation_report.html")
 )
+```
+
+
+## End-to-End Workflow
+
+A typical validation sequence looks like this:
+
+```{r end-to-end, eval=FALSE}
+library(clinRval)
+
+# 1. Capture environment
+env <- capture_environment(packages = c("stats", "utils"))
+
+# 2. Verify versions
+approved <- c(stats = as.character(packageVersion("stats")))
+verification <- verify_versions(approved)
+
+# 3. Run reference tests
+ref_tests <- run_reference_tests()
+
+# 4. Tag risk (package names only)
+risk <- tag_risk(c("survival", "dplyr", "stats"))
+
+# 5. Overall status
+status <- summarize_validation_status(
+  verification = verification,
+  reference_tests = ref_tests,
+  risk = risk
+)
+print(status)
+
+# 6. Log and export (use tempdir for examples)
+tmp <- tempdir()
+log_validation("Environment check", "PASS",
+               logfile = file.path(tmp, "log.csv"))
+export_results(verification, ref_tests, risk, dir = tmp)
+generate_html_report(env, verification, ref_tests, risk,
+                     file = file.path(tmp, "report.html"))
+```
+
+A complete scripted version is also available in the package:
+
+```r
+file.show(system.file("examples", "complete_workflow.R", package = "clinRval"))
 ```

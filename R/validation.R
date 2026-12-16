@@ -10,8 +10,14 @@
 #'   timestamp, and session_info.
 #' @export
 #' @examples
+#' # Capture selected packages (recommended)
 #' env <- capture_environment(packages = c("stats", "utils"))
-#' str(env)
+#' env$r_version
+#' head(env$packages)
+#'
+#' # Capture currently attached/loaded packages
+#' env_all <- capture_environment()
+#' nrow(env_all$packages)
 capture_environment <- function(packages = NULL) {
   info <- utils::sessionInfo()
 
@@ -64,7 +70,14 @@ capture_environment <- function(packages = NULL) {
 #'   plus the actual result as an attribute.
 #' @export
 #' @examples
+#' # Basic mean check
 #' check_accuracy(mean, list(c(1, 2, 3, 4)), expected = 2.5)
+#'
+#' # Standard deviation check
+#' check_accuracy(sd, list(c(1, 2, 3, 4, 5)), expected = sqrt(2.5))
+#'
+#' # With custom tolerance
+#' check_accuracy(mean, list(c(1.1, 2.2, 3.3)), expected = 2.2, tolerance = 1e-6)
 check_accuracy <- function(fun, args, expected, tolerance = 1e-8) {
   actual <- do.call(fun, args)
   diff <- abs(actual - expected)
@@ -89,8 +102,17 @@ check_accuracy <- function(fun, args, expected, tolerance = 1e-8) {
 #'   (Match, Mismatch, or Missing).
 #' @export
 #' @examples
-#' approved <- c(stats = as.character(packageVersion("stats")))
-#' verify_versions(approved)
+#' # Compare against currently installed versions
+#' approved <- c(
+#'   stats = as.character(packageVersion("stats")),
+#'   utils = as.character(packageVersion("utils"))
+#' )
+#' result <- verify_versions(approved)
+#' result
+#'
+#' # Check a deliberately mismatched version
+#' approved_bad <- c(stats = "0.0.0")
+#' verify_versions(approved_bad)
 verify_versions <- function(approved, current = NULL) {
   if (is.vector(approved) && !is.null(names(approved))) {
     approved_df <- data.frame(
@@ -262,16 +284,78 @@ run_reference_tests <- function(tolerance = 1e-8) {
 #' based on user-supplied criteria or a default list of common high-impact
 #' clinical analysis packages.
 #'
-#' @param packages Character vector of package names.
-#' @param high Character vector of packages considered high risk.
-#' @param medium Character vector of packages considered medium risk.
+#' @param packages Character vector of package names only
+#'   (not function names or calls).
+#' @param high Character vector of package names considered high risk.
+#'   Default includes common statistical modeling packages.
+#' @param medium Character vector of package names considered medium risk.
+#'   Default includes common data-manipulation and reporting packages.
 #' @return A data.frame with Package and Risk columns.
 #' @export
 #' @examples
-#' tag_risk(c("dplyr", "survival", "ggplot2"))
+#' # Basic usage: tag a set of packages
+#' tag_risk(c("survival", "dplyr", "ggplot2", "stats"))
+#'
+#' # Only high-risk packages
+#' tag_risk(c("survival", "nlme", "lme4"))
+#'
+#' # Custom risk lists
+#' tag_risk(c("lme4", "rms", "data.table"),
+#'          high = c("lme4", "rms"),
+#'          medium = c("data.table"))
+#'
+#' # Single package
+#' tag_risk("survival")
+#'
+#' \dontrun{
+#' # These will error — function names are not allowed
+#' tag_risk(c("survival", "mean"))          # base function
+#' tag_risk(c("dplyr", "filter"))           # dplyr function
+#' tag_risk("sd()")                         # has parentheses
+#' tag_risk(c("stats", "plot_km"))          # custom or package function
+#' }
 tag_risk <- function(packages,
-                     high = c("survival", "nlme", "lme4", "coxph", "rms"),
+                     high = c("survival", "nlme", "lme4", "rms"),
                      medium = c("dplyr", "tidyr", "data.table", "ggplot2", "rmarkdown")) {
+  if (!is.character(packages) || length(packages) == 0) {
+    stop("packages must be a non-empty character vector of package names")
+  }
+
+  # Reject invalid syntax (parentheses, spaces, etc.)
+  bad_syntax <- packages[
+    grepl("[()[:space:]]", packages) |
+    !grepl("^[A-Za-z][A-Za-z0-9._]*$", packages)
+  ]
+  if (length(bad_syntax) > 0) {
+    stop(
+      "tag_risk() accepts package names only. ",
+      "Function calls or invalid names are not allowed. Invalid: ",
+      paste(bad_syntax, collapse = ", ")
+    )
+  }
+
+  # Generalized check: reject any name that is a function in the search path
+  # or in any currently loaded package namespace.
+  # This covers functions from base R and from any attached or loaded package.
+  is_function <- vapply(packages, function(nm) {
+    # 1. Visible in the search path (base, attached packages)
+    if (exists(nm, mode = "function", inherits = TRUE)) return(TRUE)
+    # 2. Present in any loaded namespace (covers loaded but not attached packages)
+    for (ns_name in loadedNamespaces()) {
+      if (exists(nm, envir = asNamespace(ns_name), inherits = FALSE)) return(TRUE)
+    }
+    FALSE
+  }, logical(1))
+
+  if (any(is_function)) {
+    stop(
+      "tag_risk() accepts package names only, not function names. ",
+      "The following look like functions from R packages and are not allowed: ",
+      paste(packages[is_function], collapse = ", ")
+    )
+  }
+
+  high <- unique(high)
   risk <- ifelse(packages %in% high, "High",
                  ifelse(packages %in% medium, "Medium", "Low"))
   data.frame(Package = packages, Risk = risk, stringsAsFactors = FALSE)
@@ -685,3 +769,75 @@ compare_results <- function(result1, result2, tolerance = 1e-6, relative = FALSE
 
 
 
+
+
+#' Summarize Validation Status
+#'
+#' Creates a simple overall status summary from validation results.
+#' Useful for a one-page overview in validation documentation.
+#'
+#' @param verification Optional result from verify_versions().
+#' @param reference_tests Optional result from run_reference_tests() or
+#'   run_clinical_tests().
+#' @param risk Optional result from tag_risk().
+#' @return A list with overall status and component summaries.
+#' @export
+#' @examples
+#' env <- capture_environment(packages = "stats")
+#' approved <- c(stats = as.character(packageVersion("stats")))
+#' ver <- verify_versions(approved)
+#' ref <- run_reference_tests()
+#' summarize_validation_status(verification = ver, reference_tests = ref)
+summarize_validation_status <- function(verification = NULL,
+                                         reference_tests = NULL,
+                                         risk = NULL) {
+  status <- list(
+    timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
+    overall = "PASS"
+  )
+
+  if (!is.null(verification)) {
+    mismatches <- sum(verification$Status != "Match", na.rm = TRUE)
+    status$version_check <- list(
+      total = nrow(verification),
+      matches = sum(verification$Status == "Match", na.rm = TRUE),
+      issues = mismatches
+    )
+    if (mismatches > 0) status$overall <- "FAIL"
+  }
+
+  if (!is.null(reference_tests) && "Passed" %in% names(reference_tests)) {
+    fails <- sum(!reference_tests$Passed, na.rm = TRUE)
+    status$reference_tests <- list(
+      total = nrow(reference_tests),
+      passed = sum(reference_tests$Passed, na.rm = TRUE),
+      failed = fails
+    )
+    if (fails > 0) status$overall <- "FAIL"
+  }
+
+  if (!is.null(risk)) {
+    status$risk_summary <- table(risk$Risk)
+  }
+
+  class(status) <- "clinRval_status"
+  status
+}
+
+#' @export
+print.clinRval_status <- function(x, ...) {
+  cat("Validation Status Summary\n")
+  cat("Timestamp:", x$timestamp, "\n")
+  cat("Overall:", x$overall, "\n")
+  if (!is.null(x$version_check)) {
+    cat("Version check:", x$version_check$matches, "/", x$version_check$total, "matched\n")
+  }
+  if (!is.null(x$reference_tests)) {
+    cat("Reference tests:", x$reference_tests$passed, "/", x$reference_tests$total, "passed\n")
+  }
+  if (!is.null(x$risk_summary)) {
+    cat("Risk classification:\n")
+    print(x$risk_summary)
+  }
+  invisible(x)
+}

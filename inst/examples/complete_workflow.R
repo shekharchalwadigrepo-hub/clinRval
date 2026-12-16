@@ -1,41 +1,81 @@
-# Complete clinRval example workflow
-# Run this script to see a typical validation session
+# =============================================================================
+# clinRval — End-to-End Validation Workflow Example
+# =============================================================================
+# This script shows a typical sequence used when validating an R environment
+# for a clinical trial analysis. All file writes use tempdir() so the example
+# is safe to run.
 
 library(clinRval)
 
-message("=== 1. Capture Environment ===")
+# -----------------------------------------------------------------------------
+# 1. Capture the current environment (Installation Qualification style record)
+# -----------------------------------------------------------------------------
 env <- capture_environment(packages = c("stats", "utils"))
 print(env$r_version)
 print(head(env$packages))
 
-message("\n=== 2. Version Verification ===")
-approved <- c(stats = as.character(packageVersion("stats")))
-ver <- verify_versions(approved)
-print(ver)
+# -----------------------------------------------------------------------------
+# 2. Verify package versions against an approved list
+# -----------------------------------------------------------------------------
+approved <- c(
+  stats = as.character(packageVersion("stats")),
+  utils = as.character(packageVersion("utils"))
+)
+verification <- verify_versions(approved)
+print(verification)
 
-message("\n=== 3. Accuracy & Reproducibility ===")
-print(check_accuracy(mean, list(1:5), expected = 3))
-print(check_reproducibility(quote(sd(1:10))))
+# -----------------------------------------------------------------------------
+# 3. Run reference accuracy tests (Operational Qualification style)
+# -----------------------------------------------------------------------------
+ref_tests <- run_reference_tests()
+print(ref_tests)
 
-message("\n=== 4. Reference Tests ===")
-ref <- run_reference_tests()
-print(ref)
-
-message("\n=== 5. Risk Tagging ===")
-risk <- tag_risk(c("survival", "dplyr", "stats"))
+# -----------------------------------------------------------------------------
+# 4. Tag packages by risk (package names only)
+# -----------------------------------------------------------------------------
+risk <- tag_risk(c("survival", "dplyr", "ggplot2", "stats"))
 print(risk)
 
-message("\n=== 6. Generate Summary ===")
-summary_text <- generate_summary(env, verification = ver)
-cat(summary_text)
+# -----------------------------------------------------------------------------
+# 5. Create an overall status summary
+# -----------------------------------------------------------------------------
+status <- summarize_validation_status(
+  verification = verification,
+  reference_tests = ref_tests,
+  risk = risk
+)
+print(status)
 
-message("\n=== 7. Log & Export ===")
-log_validation("Example workflow", "PASS", "Completed successfully")
-export_results(
-  inventory = env$packages,
-  verification = ver,
-  reference = ref,
-  prefix = "example_"
+# -----------------------------------------------------------------------------
+# 6. Write an audit log and export results (always use tempdir)
+# -----------------------------------------------------------------------------
+tmp <- tempdir()
+log_file <- file.path(tmp, "validation_log.csv")
+
+log_validation("Environment capture", "PASS",
+               details = "R version and package inventory recorded",
+               logfile = log_file)
+log_validation("Version verification", status$overall,
+               details = "Compared against approved package list",
+               logfile = log_file)
+
+# Export results
+export_results(verification, ref_tests, risk,
+               prefix = "validation_", dir = tmp)
+
+# -----------------------------------------------------------------------------
+# 7. Generate a simple HTML report
+# -----------------------------------------------------------------------------
+html_file <- file.path(tmp, "validation_report.html")
+generate_html_report(
+  env = env,
+  verification = verification,
+  reference_tests = ref_tests,
+  risk = risk,
+  file = html_file
 )
 
-message("\n=== Done. Check example_*.csv and validation_log.csv ===")
+cat("\\nWorkflow complete.\\n")
+cat("Log file:     ", log_file, "\\n")
+cat("HTML report:  ", html_file, "\\n")
+cat("CSV exports written to:", tmp, "\\n")
