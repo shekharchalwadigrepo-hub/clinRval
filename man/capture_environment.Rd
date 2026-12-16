@@ -20,6 +20,12 @@ packages. Suitable for inclusion in Installation Qualification (IQ)
 documentation for clinical trial analyses.
 }
 \examples{
+# Capture selected packages (recommended)
 env <- capture_environment(packages = c("stats", "utils"))
-str(env)
+env$r_version
+head(env$packages)
+
+# Capture currently attached/loaded packages
+env_all <- capture_environment()
+nrow(env_all$packages)
 }

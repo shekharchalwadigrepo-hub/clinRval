@@ -6,16 +6,19 @@
 \usage{
 tag_risk(
   packages,
-  high = c("survival", "nlme", "lme4", "coxph", "rms"),
+  high = c("survival", "nlme", "lme4", "rms"),
   medium = c("dplyr", "tidyr", "data.table", "ggplot2", "rmarkdown")
 )
 }
 \arguments{
-\item{packages}{Character vector of package names.}
+\item{packages}{Character vector of package names only
+(not function names or calls).}
 
-\item{high}{Character vector of packages considered high risk.}
+\item{high}{Character vector of package names considered high risk.
+Default includes common statistical modeling packages.}
 
-\item{medium}{Character vector of packages considered medium risk.}
+\item{medium}{Character vector of package names considered medium risk.
+Default includes common data-manipulation and reporting packages.}
 }
 \value{
 A data.frame with Package and Risk columns.
@@ -26,5 +29,25 @@ based on user-supplied criteria or a default list of common high-impact
 clinical analysis packages.
 }
 \examples{
-tag_risk(c("dplyr", "survival", "ggplot2"))
+# Basic usage: tag a set of packages
+tag_risk(c("survival", "dplyr", "ggplot2", "stats"))
+
+# Only high-risk packages
+tag_risk(c("survival", "nlme", "lme4"))
+
+# Custom risk lists
+tag_risk(c("lme4", "rms", "data.table"),
+         high = c("lme4", "rms"),
+         medium = c("data.table"))
+
+# Single package
+tag_risk("survival")
+
+\dontrun{
+# These will error — function names are not allowed
+tag_risk(c("survival", "mean"))          # base function
+tag_risk(c("dplyr", "filter"))           # dplyr function
+tag_risk("sd()")                         # has parentheses
+tag_risk(c("stats", "plot_km"))          # custom or package function
+}
 }

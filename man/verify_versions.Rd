@@ -22,6 +22,15 @@ Compares currently installed package versions to an approved reference
 list. Useful for Installation Qualification.
 }
 \examples{
-approved <- c(stats = as.character(packageVersion("stats")))
-verify_versions(approved)
+# Compare against currently installed versions
+approved <- c(
+  stats = as.character(packageVersion("stats")),
+  utils = as.character(packageVersion("utils"))
+)
+result <- verify_versions(approved)
+result
+
+# Check a deliberately mismatched version
+approved_bad <- c(stats = "0.0.0")
+verify_versions(approved_bad)
 }

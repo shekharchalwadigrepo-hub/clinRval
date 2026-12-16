@@ -24,5 +24,12 @@ Compares the output of a function against a known reference value.
 Useful for Operational Qualification (OQ) of statistical functions.
 }
 \examples{
+# Basic mean check
 check_accuracy(mean, list(c(1, 2, 3, 4)), expected = 2.5)
+
+# Standard deviation check
+check_accuracy(sd, list(c(1, 2, 3, 4, 5)), expected = sqrt(2.5))
+
+# With custom tolerance
+check_accuracy(mean, list(c(1.1, 2.2, 3.3)), expected = 2.2, tolerance = 1e-6)
 }
