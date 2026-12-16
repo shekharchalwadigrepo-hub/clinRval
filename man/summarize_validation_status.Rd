@@ -2,6 +2,7 @@
 % Please edit documentation in R/validation.R
 \name{summarize_validation_status}
 \alias{summarize_validation_status}
+\alias{print.clinRval_status}
 \title{Summarize Validation Status}
 \usage{
 summarize_validation_status(
@@ -9,6 +10,8 @@ summarize_validation_status(
   reference_tests = NULL,
   risk = NULL
 )
+
+\method{print}{clinRval_status}(x, ...)
 }
 \arguments{
 \item{verification}{Optional result from verify_versions().}
@@ -17,6 +20,10 @@ summarize_validation_status(
 run_clinical_tests().}
 
 \item{risk}{Optional result from tag_risk().}
+
+\item{x}{An object of class clinRval_status.}
+
+\item{...}{Additional arguments (ignored).}
 }
 \value{
 A list with overall status and component summaries.

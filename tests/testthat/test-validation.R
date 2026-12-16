@@ -57,6 +57,6 @@ test_that("summarize_validation_status works", {
 test_that("tag_risk rejects function names and calls", {
   expect_error(tag_risk("mean"), "function names")
   expect_error(tag_risk("sd"), "function names")
-  expect_error(tag_risk("mean()"), "function calls")
+  expect_error(tag_risk("mean()"), "Function calls")
   expect_error(tag_risk(c("stats", "mean")), "function names")
 })

@@ -780,6 +780,8 @@ compare_results <- function(result1, result2, tolerance = 1e-6, relative = FALSE
 #' @param reference_tests Optional result from run_reference_tests() or
 #'   run_clinical_tests().
 #' @param risk Optional result from tag_risk().
+#' @param x An object of class clinRval_status.
+#' @param ... Additional arguments (ignored).
 #' @return A list with overall status and component summaries.
 #' @export
 #' @examples
@@ -825,6 +827,7 @@ summarize_validation_status <- function(verification = NULL,
 }
 
 #' @export
+#' @rdname summarize_validation_status
 print.clinRval_status <- function(x, ...) {
   cat("Validation Status Summary\n")
   cat("Timestamp:", x$timestamp, "\n")
